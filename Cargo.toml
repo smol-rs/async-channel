@@ -38,4 +38,4 @@ portable-atomic = ["concurrent-queue/portable-atomic", "event-listener-strategy/
 # Draft only: replace this pin with a released dependency before merging.
 # https://github.com/smol-rs/event-listener/pull/170
 [patch.crates-io]
-event-listener = { git = "https://github.com/smol-rs/event-listener", rev = "1cbd6c2ca3721d885b9f8c90a9966a52f73f7629" }
+event-listener = { git = "https://github.com/jacobcxdev/event-listener", rev = "1cbd6c2ca3721d885b9f8c90a9966a52f73f7629" }
