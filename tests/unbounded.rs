@@ -222,8 +222,8 @@ fn sender_count() {
 
     drop(sender_clones);
 
-    assert_eq!(s.receiver_count(), 1);
-    assert_eq!(r.receiver_count(), 1);
+    assert_eq!(s.sender_count(), 1);
+    assert_eq!(r.sender_count(), 1);
 }
 
 #[cfg(not(target_family = "wasm"))]
