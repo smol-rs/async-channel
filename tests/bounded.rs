@@ -368,6 +368,44 @@ fn close_wakes_sender() {
         .run();
 }
 
+#[cfg(all(panic = "unwind", not(target_family = "wasm")))]
+#[test]
+fn close_notifies_other_waiters_during_unwind() {
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    use std::sync::Arc;
+    use std::task::{Context, Wake, Waker};
+
+    struct OnWake<F>(F);
+    impl<F: Fn() + Send + Sync> Wake for OnWake<F> {
+        fn wake(self: Arc<Self>) {
+            (self.0)();
+        }
+    }
+
+    let (s, _r) = bounded(1);
+    s.try_send(()).unwrap();
+    let mut send = Box::pin(s.send(()));
+    let wake = Waker::from(Arc::new(OnWake(|| panic!("send wake"))));
+    assert!(send
+        .as_mut()
+        .poll(&mut Context::from_waker(&wake))
+        .is_pending());
+
+    let wakes = Arc::new(AtomicUsize::new(0));
+    let count = wakes.clone();
+    let wake = Waker::from(Arc::new(OnWake(move || {
+        count.fetch_add(1, Ordering::SeqCst);
+    })));
+    let mut cx = Context::from_waker(&wake);
+    let mut closed = Box::pin(s.closed());
+    assert!(closed.as_mut().poll(&mut cx).is_pending());
+
+    let err = catch_unwind(AssertUnwindSafe(|| s.close())).unwrap_err();
+    assert_eq!(err.downcast_ref::<&str>(), Some(&"send wake"));
+    assert_eq!(wakes.load(Ordering::SeqCst), 1);
+    assert!(closed.as_mut().poll(&mut cx).is_ready());
+}
+
 #[cfg(not(target_family = "wasm"))]
 #[test]
 fn close_wakes_receiver() {
