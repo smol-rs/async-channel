@@ -94,13 +94,20 @@ impl<T> Channel<T> {
     /// Returns `true` if this call has closed the channel and it was not closed already.
     fn close(&self) -> bool {
         if self.queue.close() {
-            // Notify all send operations.
-            self.send_ops.notify(usize::MAX);
+            struct NotifyOnDrop<'a>(&'a Event);
+            impl Drop for NotifyOnDrop<'_> {
+                fn drop(&mut self) {
+                    self.0.notify(usize::MAX);
+                }
+            }
 
-            // Notify all receive and stream operations.
-            self.recv_ops.notify(usize::MAX);
-            self.stream_ops.notify(usize::MAX);
-            self.closed_ops.notify(usize::MAX);
+            // Drop the guards in order so a panicking waker does not skip the other events.
+            drop([
+                NotifyOnDrop(&self.send_ops),
+                NotifyOnDrop(&self.recv_ops),
+                NotifyOnDrop(&self.stream_ops),
+                NotifyOnDrop(&self.closed_ops),
+            ]);
 
             true
         } else {

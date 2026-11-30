@@ -34,3 +34,8 @@ wasm-bindgen-test = "0.3.37"
 default = ["std"]
 std = ["concurrent-queue/std", "event-listener-strategy/std"]
 portable-atomic = ["concurrent-queue/portable-atomic", "event-listener-strategy/portable-atomic", "dep:portable-atomic-util", "dep:portable-atomic"]
+
+# Draft only: replace this pin with a released dependency before merging.
+# https://github.com/smol-rs/event-listener/pull/170
+[patch.crates-io]
+event-listener = { git = "https://github.com/jacobcxdev/event-listener", rev = "1cbd6c2ca3721d885b9f8c90a9966a52f73f7629" }
