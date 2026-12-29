@@ -979,6 +979,9 @@ pub struct WeakSender<T> {
 
 impl<T> WeakSender<T> {
     /// Upgrade the [`WeakSender`] into a [`Sender`].
+    ///
+    /// Returns `None` if the channel is already closed or no senders remain.
+    /// The channel may close concurrently with a successful upgrade.
     pub fn upgrade(&self) -> Option<Sender<T>> {
         if self.channel.queue.is_closed() {
             None
@@ -1026,6 +1029,10 @@ pub struct WeakReceiver<T> {
 
 impl<T> WeakReceiver<T> {
     /// Upgrade the [`WeakReceiver`] into a [`Receiver`].
+    ///
+    /// Returns `None` if the channel is already closed or no receivers remain,
+    /// even if buffered messages are still waiting in a closed channel.
+    /// The channel may close concurrently with a successful upgrade.
     pub fn upgrade(&self) -> Option<Receiver<T>> {
         if self.channel.queue.is_closed() {
             None
